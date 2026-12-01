@@ -774,6 +774,10 @@
                     <span class="tab-btn-left"><i class="fa-solid fa-calendar-check"></i> <span id="nav-lbl-preventive">PREVENTIVE MAINTENANCE</span></span>
                     <span id="badge-pm-pending" class="badge-blink" style="display:none;">0</span>
                 </button>
+                <button class="tab-btn" id="btn-tab-monitoring" onclick="switchTab(event, 'tab-monitoring')">
+                    <span class="tab-btn-left"><i class="fa-solid fa-clipboard-check"></i> <span id="nav-lbl-monitoring">CEKLIS & MONITORING</span></span>
+                    <span id="badge-mon-eval" class="badge-blink" style="display:none; background:#f59e0b; color:#000;">0</span>
+                </button>
                 <button class="tab-btn" id="btn-tab-histori" onclick="switchTab(event, 'tab-histori')">
                     <span class="tab-btn-left"><i class="fa-solid fa-clock-rotate-left"></i> <span id="nav-lbl-histori">HISTORI & DOWNTIME</span></span>
                 </button>
@@ -1154,6 +1158,124 @@
                             </thead>
                             <tbody id="pm-table-body">
                                 <tr><td colspan="8" style="text-align:center;">Memuat jadwal Preventive Maintenance...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB BARU: CEKLIS & MONITORING PENGECEKAN (EVALUASI) -->
+                <div id="tab-monitoring" class="card tab-pane">
+                    <h3>
+                        <span id="card-monitoring-title">📋 Ceklis & Monitoring Pengecekan Mesin (Evaluasi)</span>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn-export" onclick="exportMonitoringExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                            <button type="button" class="btn-pdf" onclick="cetakPDFMonitoring()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        </div>
+                    </h3>
+
+                    <div class="downtime-summary" style="margin-bottom: 16px;">
+                        <div class="summary-card">
+                            <h4>Total Pengecekan</h4>
+                            <p id="mon-stat-total">0 Data</p>
+                        </div>
+                        <div class="summary-card" style="border-left-color:#28a745;">
+                            <h4>Kondisi Normal (OK)</h4>
+                            <p id="mon-stat-ok" style="color:#28a745;">0 Data</p>
+                        </div>
+                        <div class="summary-card" style="border-left-color:#f59e0b;">
+                            <h4>Perlu Evaluasi</h4>
+                            <p id="mon-stat-eval" style="color:#b45309;">0 Data</p>
+                        </div>
+                        <div class="summary-card" style="border-left-color:#dc3545;">
+                            <h4>Abnormal / Perbaikan</h4>
+                            <p id="mon-stat-abn" style="color:#dc3545;">0 Data</p>
+                        </div>
+                    </div>
+
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 18px; border: 1px solid #ced4da;">
+                        <h4 id="form-mon-title" style="font-size:13px; color:var(--primary-color); margin-bottom:10px;">➕ Input Ceklis / Monitoring Pengecekan</h4>
+                        <input type="hidden" id="edit-mon-id" value="">
+                        <div class="grid-4">
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:12px;">Tanggal Pengecekan <span style="color:red;">*</span></label>
+                                <input type="date" id="mon-tanggal" style="font-weight:bold;">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:12px;">Jam Pengecekan (Manual) <span style="color:red;">*</span></label>
+                                <input type="time" id="mon-jam" step="60" style="font-weight:bold;">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:12px;">Unit Mesin <span style="color:red;">*</span></label>
+                                <select id="mon-mesin" style="font-weight:bold;"></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:12px;">Equipment <span style="color:red;">*</span></label>
+                                <input type="text" id="mon-equipment" placeholder="Misal: Motor Pump, Bearing, Panel...">
+                            </div>
+                        </div>
+                        <div class="grid-3">
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:12px;">Item / Parameter Pengecekan <span style="color:red;">*</span></label>
+                                <input type="text" id="mon-parameter" placeholder="Misal: Suhu, Tekanan Oli, Kebocoran, Suara...">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:12px;">Kondisi / Status Evaluasi <span style="color:red;">*</span></label>
+                                <select id="mon-kondisi" style="font-weight:bold;">
+                                    <option value="NORMAL">🟢 NORMAL / OK</option>
+                                    <option value="EVALUASI">🟡 PERLU EVALUASI</option>
+                                    <option value="ABNORMAL">🔴 ABNORMAL / PERLU PERBAIKAN</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:12px;">Petugas / Pemeriksa</label>
+                                <input type="text" id="mon-petugas" placeholder="Nama petugas...">
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-bottom:10px;">
+                            <label style="font-size:12px;">Catatan Hasil Pengecekan & Evaluasi</label>
+                            <textarea id="mon-evaluasi" rows="2" placeholder="Tuliskan hasil pengecekan, temuan, atau catatan evaluasi..."></textarea>
+                        </div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button type="button" class="btn-primary" id="btn-save-mon" onclick="simpanMonitoring()" style="width:auto; padding:10px 20px;">💾 SIMPAN CEKLIS MONITORING</button>
+                            <button type="button" class="btn-action" id="btn-cancel-mon" onclick="cancelEditMonitoring()" style="display:none; background:#6c757d; color:white; padding:10px 16px;">Batal Edit</button>
+                        </div>
+                    </div>
+
+                    <div class="filter-section">
+                        <label>Unit Mesin:</label>
+                        <select id="mon-filter-mesin" onchange="renderMonitoringTable()">
+                            <option value="ALL">Semua Mesin</option>
+                        </select>
+                        <label>Kondisi:</label>
+                        <select id="mon-filter-kondisi" onchange="renderMonitoringTable()">
+                            <option value="ALL">Semua Kondisi</option>
+                            <option value="NORMAL">🟢 NORMAL / OK</option>
+                            <option value="EVALUASI">🟡 PERLU EVALUASI</option>
+                            <option value="ABNORMAL">🔴 ABNORMAL</option>
+                        </select>
+                        <label>Tanggal:</label>
+                        <input type="date" id="mon-filter-tanggal" onchange="renderMonitoringTable()" style="width:145px;">
+                        <button type="button" class="btn-action" style="background:#6c757d; color:white; padding:6px 10px;" onclick="resetFilterMonitoring()">Reset</button>
+                        <input type="text" id="search-monitoring" placeholder="🔍 Cari mesin, equipment, parameter, evaluasi..." onkeyup="renderMonitoringTable()" style="flex:1; min-width:200px;">
+                    </div>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:40px;">No</th>
+                                    <th>Tanggal & Jam</th>
+                                    <th>Unit Mesin</th>
+                                    <th>Equipment</th>
+                                    <th>Parameter Pengecekan</th>
+                                    <th>Kondisi / Status</th>
+                                    <th>Petugas</th>
+                                    <th>Catatan Evaluasi</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="monitoring-table-body">
+                                <tr><td colspan="9" style="text-align:center;">Memuat data monitoring pengecekan...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1983,6 +2105,7 @@
             perintahKerja: [],
             preventiveMaster: [],
             preventiveLogs: [],
+            monitoringPengecekan: [],
             auditLogs: [],
             sparepart: [], 
             dataPP: [],
@@ -2268,6 +2391,8 @@
                 if (storedDataPP) { cloudData.dataPP = JSON.parse(storedDataPP); }
                 let storedPMMaster = localStorage.getItem('app_pm_master');
                 if (storedPMMaster) { cloudData.preventiveMaster = JSON.parse(storedPMMaster); }
+                let storedMonitoring = localStorage.getItem('app_monitoring_pengecekan');
+                if (storedMonitoring) { cloudData.monitoringPengecekan = JSON.parse(storedMonitoring); }
                 let storedPMLogs = localStorage.getItem('app_pm_logs');
                 if (storedPMLogs) { cloudData.preventiveLogs = JSON.parse(storedPMLogs); }
                 let storedAuditLogs = localStorage.getItem('app_audit_logs');
@@ -2287,6 +2412,7 @@
                 localStorage.setItem('app_data_pp', JSON.stringify(cloudData.dataPP || []));
                 localStorage.setItem('app_pm_master', JSON.stringify(cloudData.preventiveMaster || []));
                 localStorage.setItem('app_pm_logs', JSON.stringify(cloudData.preventiveLogs || []));
+                localStorage.setItem('app_monitoring_pengecekan', JSON.stringify(cloudData.monitoringPengecekan || []));
                 localStorage.setItem('app_audit_logs', JSON.stringify(cloudData.auditLogs || []));
                 localStorage.setItem('app_laporan_data', JSON.stringify(cloudData.laporan || []));
             } catch(e) {}
@@ -2411,7 +2537,7 @@
             const listMesin = cloudData.settings.masterMesin || ["MESIN-A", "MESIN-B", "MESIN-C", "UTILITY"];
             const optionsHtml = listMesin.map(m => `<option value="${m}">${m}</option>`).join('');
 
-            ['lap-mesin', 'cmd-mesin', 'pp-machine', 'pm-mesin'].forEach(id => {
+            ['lap-mesin', 'cmd-mesin', 'pp-machine', 'pm-mesin', 'mon-mesin'].forEach(id => {
                 const el = document.getElementById(id);
                 if(el) {
                     const cur = el.value;
@@ -2419,7 +2545,7 @@
                     if(listMesin.includes(cur)) el.value = cur;
                 }
             });
-            ['filter-mesin-histori', 'pm-filter-mesin', 'cmd-filter-mesin'].forEach(fid => {
+            ['filter-mesin-histori', 'pm-filter-mesin', 'cmd-filter-mesin', 'mon-filter-mesin'].forEach(fid => {
                 const elFilterMesin = document.getElementById(fid);
                 if(elFilterMesin) {
                     const curFilter = elFilterMesin.value || 'ALL';
@@ -2898,7 +3024,7 @@
             closeMobileSidebar();
 
             const scrollControls = document.getElementById('scroll-controls');
-            const scrollableTabs = ['tab-histori', 'tab-laporan-part', 'tab-sparepart', 'tab-laporan-downtime', 'tab-perintah', 'tab-preventive', 'tab-datapp'];
+            const scrollableTabs = ['tab-histori', 'tab-laporan-part', 'tab-sparepart', 'tab-laporan-downtime', 'tab-perintah', 'tab-preventive', 'tab-monitoring', 'tab-datapp'];
             if(scrollControls) scrollControls.style.display = scrollableTabs.includes(id) ? 'flex' : 'none';
 
             if(id === 'tab-karyawan') renderKaryawanTable();
@@ -2914,6 +3040,16 @@
             }
             else if(id === 'tab-preventive') {
                 renderPreventiveTable();
+            renderMonitoringTable();
+            }
+            else if(id === 'tab-monitoring') {
+                if(document.getElementById('mon-tanggal') && !document.getElementById('mon-tanggal').value) {
+                    document.getElementById('mon-tanggal').value = getWIBDateString();
+                }
+                if(document.getElementById('mon-petugas') && !document.getElementById('mon-petugas').value) {
+                    document.getElementById('mon-petugas').value = currentUser || '';
+                }
+                renderMonitoringTable();
             }
         }
 
@@ -4333,7 +4469,7 @@
 
             let filteredList = sortedLaporan.filter(item => {
                 const ketTrim = String(item.ket || '').trim();
-                if (ketTrim.startsWith('[PM_MASTER_SYNC]') || ketTrim.startsWith('[PM_LOG_SYNC]') || ketTrim.startsWith('[AUDIT_LOG_SYNC]') || ketTrim.startsWith('[AUDIT_CLEAR_BEFORE]') || ketTrim.includes('[PM_DONE:')) return false;
+                if (ketTrim.startsWith('[PM_MASTER_SYNC]') || ketTrim.startsWith('[PM_LOG_SYNC]') || ketTrim.startsWith('[MONITORING_SYNC]') || ketTrim.startsWith('[AUDIT_LOG_SYNC]') || ketTrim.startsWith('[AUDIT_CLEAR_BEFORE]') || ketTrim.includes('[PM_DONE:')) return false;
                 if (String(item.shift || '').trim() === 'PM_LOG') return false;
                 if(mesinFilter !== 'ALL' && String(item.mesin || '').trim().toUpperCase() !== mesinFilter.toUpperCase()) return false;
 
@@ -9021,7 +9157,276 @@
                 }
             });
         }
-    </script>
+    
+        /* ========================================================
+           FITUR CEKLIS & MONITORING PENGECEKAN MESIN (EVALUASI)
+           ======================================================== */
+        function getCombinedMonitoringList() {
+            const map = new Map();
+            (cloudData.monitoringPengecekan || []).forEach(item => {
+                if (item && item.id !== undefined) map.set(String(item.id), item);
+            });
+            (cloudData.laporan || []).forEach(lap => {
+                const ket = String(lap.ket || "");
+                if (ket.startsWith("[MONITORING_SYNC]")) {
+                    try {
+                        const parsed = JSON.parse(ket.replace("[MONITORING_SYNC]", "").trim());
+                        if (parsed && parsed.id !== undefined) {
+                            if (parsed._deleted) {
+                                map.delete(String(parsed.id));
+                            } else {
+                                map.set(String(parsed.id), parsed);
+                            }
+                        }
+                    } catch (e) {}
+                }
+            });
+            return Array.from(map.values()).sort((a, b) => {
+                const dateA = `${a.tanggal || ''} ${a.jam || ''}`;
+                const dateB = `${b.tanggal || ''} ${b.jam || ''}`;
+                return dateB.localeCompare(dateA);
+            });
+        }
+
+        async function simpanMonitoring() {
+            const editId = document.getElementById('edit-mon-id').value;
+            const tanggal = document.getElementById('mon-tanggal').value || getWIBDateString();
+            const jam = document.getElementById('mon-jam').value || "00:00";
+            const mesin = document.getElementById('mon-mesin').value;
+            const equipment = document.getElementById('mon-equipment').value.trim();
+            const parameter = document.getElementById('mon-parameter').value.trim();
+            const kondisi = document.getElementById('mon-kondisi').value;
+            const petugas = document.getElementById('mon-petugas').value.trim() || currentUser || "Teknisi";
+            const evaluasi = document.getElementById('mon-evaluasi').value.trim() || "-";
+
+            if (!equipment || !parameter) {
+                alert("Kolom Equipment dan Parameter Pengecekan wajib diisi!");
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-mon');
+            btn.innerText = "MENYIMPAN...";
+            btn.disabled = true;
+
+            const itemObj = {
+                id: editId ? parseInt(editId, 10) : Date.now(),
+                tanggal: tanggal,
+                jam: jam,
+                mesin: mesin,
+                equipment: equipment,
+                parameter: parameter,
+                kondisi: kondisi,
+                petugas: petugas,
+                evaluasi: evaluasi,
+                updatedAt: getWIBDateTimeString()
+            };
+
+            if (!cloudData.monitoringPengecekan) cloudData.monitoringPengecekan = [];
+            const idx = cloudData.monitoringPengecekan.findIndex(x => String(x.id) === String(itemObj.id));
+            if (idx !== -1) cloudData.monitoringPengecekan[idx] = itemObj;
+            else cloudData.monitoringPengecekan.unshift(itemObj);
+
+            const syncRecord = {
+                id: Number(itemObj.id) + 700000000000,
+                mesin: mesin,
+                tanggal: tanggal,
+                shift: "MONITORING",
+                personel: petugas,
+                partText: "-",
+                jamMulai: jam,
+                jamSelesai: 0,
+                ket: `[MONITORING_SYNC] ${JSON.stringify(itemObj)}`
+            };
+            cloudData.laporan = (cloudData.laporan || []).filter(l => String(l.id) !== String(syncRecord.id));
+            cloudData.laporan.push(syncRecord);
+
+            saveLocalAppData();
+            renderMonitoringTable();
+
+            try {
+                await sendDataToSheets({ action: 'monitoringPengecekan', type: editId ? 'update' : 'add', row: itemObj }).catch(() => {});
+                await sendDataToSheets({ action: 'laporan', type: editId ? 'update' : 'add', row: syncRecord }).catch(() => {});
+                alert(editId ? "✅ Data monitoring pengecekan berhasil diperbarui!" : "✅ Ceklis monitoring pengecekan berhasil disimpan!");
+                cancelEditMonitoring();
+            } finally {
+                btn.innerText = "💾 SIMPAN CEKLIS MONITORING";
+                btn.disabled = false;
+            }
+        }
+
+        function editMonitoring(id) {
+            const list = getCombinedMonitoringList();
+            const target = list.find(x => String(x.id) === String(id));
+            if (!target) return;
+
+            document.getElementById('edit-mon-id').value = target.id;
+            document.getElementById('mon-tanggal').value = normalizeDateToWIB_YMD(target.tanggal) || getWIBDateString();
+            document.getElementById('mon-jam').value = target.jam || "00:00";
+            if (target.mesin) document.getElementById('mon-mesin').value = target.mesin;
+            document.getElementById('mon-equipment').value = target.equipment || "";
+            document.getElementById('mon-parameter').value = target.parameter || "";
+            document.getElementById('mon-kondisi').value = target.kondisi || "NORMAL";
+            document.getElementById('mon-petugas').value = target.petugas || "";
+            document.getElementById('mon-evaluasi').value = target.evaluasi === "-" ? "" : (target.evaluasi || "");
+
+            document.getElementById('form-mon-title').innerText = `✏️ Edit Ceklis Monitoring (${target.mesin} - ${target.equipment})`;
+            document.getElementById('btn-save-mon').innerText = "💾 PERBARUI CEKLIS MONITORING";
+            document.getElementById('btn-cancel-mon').style.display = "inline-block";
+            scrollToTop();
+        }
+
+        function cancelEditMonitoring() {
+            document.getElementById('edit-mon-id').value = "";
+            document.getElementById('mon-tanggal').value = getWIBDateString();
+            document.getElementById('mon-jam').value = "";
+            document.getElementById('mon-equipment').value = "";
+            document.getElementById('mon-parameter').value = "";
+            document.getElementById('mon-kondisi').value = "NORMAL";
+            document.getElementById('mon-petugas').value = currentUser || "";
+            document.getElementById('mon-evaluasi').value = "";
+            document.getElementById('form-mon-title').innerText = "➕ Input Ceklis / Monitoring Pengecekan";
+            document.getElementById('btn-save-mon').innerText = "💾 SIMPAN CEKLIS MONITORING";
+            document.getElementById('btn-cancel-mon').style.display = "none";
+        }
+
+        async function hapusMonitoring(id) {
+            if (!confirm("Hapus data ceklis monitoring ini?")) return;
+            cloudData.monitoringPengecekan = (cloudData.monitoringPengecekan || []).filter(x => String(x.id) !== String(id));
+            const deletedMarker = { id: parseInt(id, 10) || id, _deleted: true };
+            const syncRecord = {
+                id: (Number(id) || Date.now()) + 700000000000,
+                mesin: "SYSTEM",
+                tanggal: "2000-01-01",
+                shift: "SYSTEM",
+                personel: currentUser || "System",
+                partText: "-",
+                jamMulai: "-",
+                jamSelesai: 0,
+                ket: `[MONITORING_SYNC] ${JSON.stringify(deletedMarker)}`
+            };
+            cloudData.laporan = (cloudData.laporan || []).filter(l => String(l.id) !== String(syncRecord.id));
+            cloudData.laporan.push(syncRecord);
+
+            saveLocalAppData();
+            renderMonitoringTable();
+            await sendDataToSheets({ action: 'monitoringPengecekan', type: 'delete', id: parseInt(id, 10) || id }).catch(() => {});
+            await sendDataToSheets({ action: 'laporan', type: 'add', row: syncRecord }).catch(() => {});
+        }
+
+        function resetFilterMonitoring() {
+            if (document.getElementById('mon-filter-mesin')) document.getElementById('mon-filter-mesin').value = "ALL";
+            if (document.getElementById('mon-filter-kondisi')) document.getElementById('mon-filter-kondisi').value = "ALL";
+            if (document.getElementById('mon-filter-tanggal')) document.getElementById('mon-filter-tanggal').value = "";
+            if (document.getElementById('search-monitoring')) document.getElementById('search-monitoring').value = "";
+            renderMonitoringTable();
+        }
+
+        function renderMonitoringTable() {
+            const tbody = document.getElementById('monitoring-table-body');
+            if (!tbody) return;
+
+            const list = getCombinedMonitoringList();
+            const totalCount = list.length;
+            const okCount = list.filter(x => x.kondisi === "NORMAL").length;
+            const evalCount = list.filter(x => x.kondisi === "EVALUASI").length;
+            const abnCount = list.filter(x => x.kondisi === "ABNORMAL").length;
+
+            if (document.getElementById('mon-stat-total')) document.getElementById('mon-stat-total').innerText = `${totalCount} Data`;
+            if (document.getElementById('mon-stat-ok')) document.getElementById('mon-stat-ok').innerText = `${okCount} Data`;
+            if (document.getElementById('mon-stat-eval')) document.getElementById('mon-stat-eval').innerText = `${evalCount} Data`;
+            if (document.getElementById('mon-stat-abn')) document.getElementById('mon-stat-abn').innerText = `${abnCount} Data`;
+
+            const badgeEval = document.getElementById('badge-mon-eval');
+            if (badgeEval) {
+                const needAttention = evalCount + abnCount;
+                if (needAttention > 0) {
+                    badgeEval.style.display = 'inline-block';
+                    badgeEval.innerText = needAttention;
+                } else {
+                    badgeEval.style.display = 'none';
+                }
+            }
+
+            const fMesin = document.getElementById('mon-filter-mesin')?.value || "ALL";
+            const fKondisi = document.getElementById('mon-filter-kondisi')?.value || "ALL";
+            const fTanggal = document.getElementById('mon-filter-tanggal')?.value || "";
+            const keyword = (document.getElementById('search-monitoring')?.value || "").toLowerCase();
+
+            const filtered = list.filter(item => {
+                if (fMesin !== "ALL" && String(item.mesin || "").toUpperCase() !== fMesin.toUpperCase()) return false;
+                if (fKondisi !== "ALL" && item.kondisi !== fKondisi) return false;
+                if (fTanggal && normalizeDateToWIB_YMD(item.tanggal) !== fTanggal) return false;
+                const combined = `${formatTanggalIndo(item.tanggal)} ${item.jam} ${item.mesin} ${item.equipment} ${item.parameter} ${item.kondisi} ${item.petugas} ${item.evaluasi}`.toLowerCase();
+                return combined.includes(keyword);
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#777;">Belum ada data monitoring pengecekan.</td></tr>`;
+                return;
+            }
+
+            let html = "";
+            filtered.forEach((item, idx) => {
+                let badge = `<span style="background:#dcfce7; color:#166534; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:bold;">🟢 NORMAL</span>`;
+                let rowStyle = "";
+                if (item.kondisi === "EVALUASI") {
+                    badge = `<span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:bold;">🟡 PERLU EVALUASI</span>`;
+                    rowStyle = 'style="background-color:#fffbeb;"';
+                } else if (item.kondisi === "ABNORMAL") {
+                    badge = `<span style="background:#fee2e2; color:#991b1b; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:bold;">🔴 ABNORMAL</span>`;
+                    rowStyle = 'style="background-color:#fef2f2;"';
+                }
+
+                html += `<tr ${rowStyle}>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td><strong>${escapeHtml(formatTanggalIndo(item.tanggal))}</strong><br><span style="color:#003399; font-family:monospace; font-weight:bold;">🕒 ${escapeHtml(item.jam || '-')}</span></td>
+                    <td><strong>⚙️ ${escapeHtml(item.mesin)}</strong></td>
+                    <td><strong>${escapeHtml(item.equipment)}</strong></td>
+                    <td>${escapeHtml(item.parameter)}</td>
+                    <td>${badge}</td>
+                    <td>${escapeHtml(item.petugas || '-')}</td>
+                    <td>${escapeHtml(item.evaluasi || '-')}</td>
+                    <td>
+                        <button class="btn-action btn-edit" onclick="editMonitoring('${item.id}')">Edit</button>
+                        <button class="btn-action btn-delete" onclick="hapusMonitoring('${item.id}')">Hapus</button>
+                    </td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function exportMonitoringExcel() {
+            const rawRows = extractTableDataForPdf('monitoring-table-body', true);
+            if (!rawRows.length) { alert("Tidak ada data monitoring untuk diekspor."); return; }
+            generateStyledExcel({
+                title: 'LAPORAN CEKLIS & MONITORING PENGECEKAN MESIN (EVALUASI)',
+                subtitle: `Dicetak Per Tanggal: ${formatTanggalIndo(getWIBDateString())}`,
+                sheetName: 'Monitoring Pengecekan',
+                headers: ['No', 'Tanggal & Jam', 'Unit Mesin', 'Equipment', 'Parameter Pengecekan', 'Kondisi / Status', 'Petugas', 'Catatan Evaluasi'],
+                rows: rawRows,
+                colWidths: [6, 20, 16, 22, 24, 18, 16, 36],
+                rowStyler: (rowData) => {
+                    const st = String(rowData[5] || '').toUpperCase();
+                    if (st.includes('ABNORMAL')) return { bg: 'FFF8D7DA', color: 'FF721C24', bold: true };
+                    if (st.includes('EVALUASI')) return { bg: 'FFFFF3CD', color: 'FF856404', bold: true };
+                    return null;
+                },
+                filename: `Monitoring_Pengecekan_${getWIBDateString()}.xlsx`
+            });
+        }
+
+        function cetakPDFMonitoring() {
+            const rows = extractTableDataForPdf('monitoring-table-body', true);
+            generateTablePdf({
+                title: 'LAPORAN CEKLIS & MONITORING PENGECEKAN MESIN (EVALUASI)',
+                periodeText: `Dicetak Per Tanggal: ${formatTanggalIndo(getWIBDateString())}`,
+                headers: ['No', 'Tanggal & Jam', 'Unit Mesin', 'Equipment', 'Parameter Pengecekan', 'Kondisi / Status', 'Petugas', 'Catatan Evaluasi'],
+                rows: rows,
+                filename: `Monitoring_Pengecekan_${getWIBDateString()}.pdf`
+            });
+        }
+
+</script>
 
 </body>
 </html>
