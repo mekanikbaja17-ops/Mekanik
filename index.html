@@ -1168,6 +1168,7 @@
                     <h3>
                         <span id="card-monitoring-title">📋 Ceklis & Monitoring Pengecekan Mesin (Evaluasi)</span>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn-action" style="background:#003399; color:white; padding:7px 12px; border-radius:6px;" onclick="bukaModalAuditLog('MONITORING')"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Monitoring</button>
                             <button type="button" class="btn-export" onclick="exportMonitoringExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
                             <button type="button" class="btn-pdf" onclick="cetakPDFMonitoring()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
                         </div>
@@ -1271,7 +1272,7 @@
                                     <th>Kondisi / Status</th>
                                     <th>Petugas</th>
                                     <th>Catatan Evaluasi</th>
-                                    <th>Aksi</th>
+                                    <th id="th-mon-aksi">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="monitoring-table-body">
@@ -1853,6 +1854,8 @@
                                         <option value="DATA PP">📋 Data PP (Tambah/Edit/Hapus)</option>
                                         <option value="PERINTAH">📢 Perintah Pekerjaan</option>
                                         <option value="PREVENTIVE">🛠️ Preventive Maintenance</option>
+                    <option value="MONITORING">📋 Ceklis & Monitoring</option>
+                                        <option value="MONITORING">📋 Ceklis & Monitoring</option>
                                         <option value="KARYAWAN & SETTING">⚙️ Karyawan & Pengaturan</option>
                                     </select>
                                     <label style="font-size:12px;">Jenis Aksi:</label>
@@ -9190,6 +9193,10 @@
 
         async function simpanMonitoring() {
             const editId = document.getElementById('edit-mon-id').value;
+            if (editId && !isUserMasterAdmin()) {
+                alert("Akses Ditolak! Hanya Master Admin yang berhak mengedit data Ceklis & Monitoring.");
+                return;
+            }
             const tanggal = document.getElementById('mon-tanggal').value || getWIBDateString();
             const jam = document.getElementById('mon-jam').value || "00:00";
             const mesin = document.getElementById('mon-mesin').value;
@@ -9246,6 +9253,11 @@
             try {
                 await sendDataToSheets({ action: 'monitoringPengecekan', type: editId ? 'update' : 'add', row: itemObj }).catch(() => {});
                 await sendDataToSheets({ action: 'laporan', type: editId ? 'update' : 'add', row: syncRecord }).catch(() => {});
+                if (editId) {
+                    recordAuditLog('MONITORING', 'EDIT', `Edit Ceklis Monitoring [${mesin} - ${equipment}]: Parameter "${parameter}", Kondisi: ${kondisi}, Petugas: ${petugas}`);
+                } else {
+                    recordAuditLog('MONITORING', 'TAMBAH', `Input Ceklis Monitoring [${mesin} - ${equipment}]: Parameter "${parameter}", Kondisi: ${kondisi}, Petugas: ${petugas}`);
+                }
                 alert(editId ? "✅ Data monitoring pengecekan berhasil diperbarui!" : "✅ Ceklis monitoring pengecekan berhasil disimpan!");
                 cancelEditMonitoring();
             } finally {
@@ -9255,6 +9267,10 @@
         }
 
         function editMonitoring(id) {
+            if (!isUserMasterAdmin()) {
+                alert("Akses Ditolak! Hanya Master Admin yang berhak mengedit data Ceklis & Monitoring.");
+                return;
+            }
             const list = getCombinedMonitoringList();
             const target = list.find(x => String(x.id) === String(id));
             if (!target) return;
@@ -9290,7 +9306,15 @@
         }
 
         async function hapusMonitoring(id) {
+            if (!isUserMasterAdmin()) {
+                alert("Akses Ditolak! Hanya Master Admin yang berhak menghapus data Ceklis & Monitoring.");
+                return;
+            }
+            const targetMon = getCombinedMonitoringList().find(x => String(x.id) === String(id));
             if (!confirm("Hapus data ceklis monitoring ini?")) return;
+            if (targetMon) {
+                recordAuditLog('MONITORING', 'HAPUS', `Hapus Ceklis Monitoring [${targetMon.mesin} - ${targetMon.equipment}]: Parameter "${targetMon.parameter}", Kondisi: ${targetMon.kondisi}`);
+            }
             cloudData.monitoringPengecekan = (cloudData.monitoringPengecekan || []).filter(x => String(x.id) !== String(id));
             const deletedMarker = { id: parseInt(id, 10) || id, _deleted: true };
             const syncRecord = {
@@ -9323,7 +9347,10 @@
 
         function renderMonitoringTable() {
             const tbody = document.getElementById('monitoring-table-body');
+            const thMonAksi = document.getElementById('th-mon-aksi');
             if (!tbody) return;
+            const isMaster = isUserMasterAdmin();
+            if (thMonAksi) thMonAksi.style.display = isMaster ? '' : 'none';
 
             const list = getCombinedMonitoringList();
             const totalCount = list.length;
@@ -9386,10 +9413,10 @@
                     <td>${badge}</td>
                     <td>${escapeHtml(item.petugas || '-')}</td>
                     <td>${escapeHtml(item.evaluasi || '-')}</td>
-                    <td>
+                    ${isMaster ? `<td>
                         <button class="btn-action btn-edit" onclick="editMonitoring('${item.id}')">Edit</button>
                         <button class="btn-action btn-delete" onclick="hapusMonitoring('${item.id}')">Hapus</button>
-                    </td>
+                    </td>` : ''}
                 </tr>`;
             });
             tbody.innerHTML = html;
