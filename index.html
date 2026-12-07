@@ -729,6 +729,11 @@
                         </button>
                     </div>
                 </div>
+                <div style="text-align:right; margin-top:-8px; margin-bottom:14px;">
+                    <button type="button" onclick="bukaModalGantiPin()" style="background:none; border:none; color:#003399; font-size:12px; font-weight:700; cursor:pointer; text-decoration:underline; padding:2px 0;">
+                        <i class="fa-solid fa-key"></i> Ganti PIN Keamanan
+                    </button>
+                </div>
                 <button type="submit" class="btn-primary">VERIFIKASI & MASUK</button>
                 <button type="button" id="btn-login-install-app" onclick="triggerInstallAppDirect()" style="margin-top:10px; width:100%; padding:10px; background:#003399; color:#fff; border:none; border-radius:6px; font-size:13px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
                     <i class="fa-solid fa-mobile-screen-button"></i> <span id="lbl-login-install">PASANG APLIKASI DI HP / DESKTOP</span>
@@ -1969,6 +1974,56 @@
     </div>
 
 
+    <!-- MODAL GANTI PIN KEAMANAN (UNTUK SEMUA PENGGUNA DI HALAMAN LOGIN) -->
+    <div id="modal-ganti-pin" class="modal-overlay" style="display:none; z-index:2500;">
+        <div class="modal-box" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-key"></i> Ganti PIN Keamanan</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupModalGantiPin()">&times;</button>
+            </div>
+            <div style="font-size:12px; color:#475569; margin-bottom:14px; background:#f1f5f9; padding:9px 11px; border-radius:6px; border-left:4px solid #003399;">
+                Masukkan Nama Depan / Nama Lengkap, PIN sebelumnya, dan PIN baru Anda. Perubahan akan langsung tersinkron ke Data Karyawan.
+            </div>
+            <form id="form-ganti-pin" onsubmit="submitGantiPin(event)">
+                <div class="form-group">
+                    <label>Nama Depan / Nama Lengkap</label>
+                    <input type="text" id="ganti-pin-nama" placeholder="Masukkan Nama Depan atau Nama Lengkap..." required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>PIN Sebelumnya</label>
+                    <div class="pin-input-wrapper">
+                        <input type="password" id="ganti-pin-lama" placeholder="Masukkan PIN lama..." required autocomplete="current-password">
+                        <button type="button" class="btn-toggle-pin" onclick="toggleInputPinVisibility('ganti-pin-lama', 'icon-pin-lama')" title="Tampilkan / Sembunyikan PIN">
+                            <i class="fa-solid fa-eye" id="icon-pin-lama"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>PIN Baru</label>
+                    <div class="pin-input-wrapper">
+                        <input type="password" id="ganti-pin-baru" placeholder="Masukkan PIN baru..." required autocomplete="new-password">
+                        <button type="button" class="btn-toggle-pin" onclick="toggleInputPinVisibility('ganti-pin-baru', 'icon-pin-baru')" title="Tampilkan / Sembunyikan PIN">
+                            <i class="fa-solid fa-eye" id="icon-pin-baru"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Konfirmasi PIN Baru</label>
+                    <div class="pin-input-wrapper">
+                        <input type="password" id="ganti-pin-konfirmasi" placeholder="Ulangi PIN baru..." required autocomplete="new-password">
+                        <button type="button" class="btn-toggle-pin" onclick="toggleInputPinVisibility('ganti-pin-konfirmasi', 'icon-pin-konf')" title="Tampilkan / Sembunyikan PIN">
+                            <i class="fa-solid fa-eye" id="icon-pin-konf"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-footer-btns">
+                    <button type="button" class="btn-action" style="background:#6c757d; color:white; padding:10px 16px;" onclick="tutupModalGantiPin()">Batal</button>
+                    <button type="submit" class="btn-primary" id="btn-submit-ganti-pin" style="width:auto; padding:10px 18px;">Simpan PIN Baru</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL RIWAYAT AKTIVITAS / AUDIT LOG -->
     <div id="modal-audit-log" class="modal-overlay" style="display:none;">
         <div class="modal-box" style="max-width: 860px; max-height: 88vh; display:flex; flex-direction:column;">
@@ -2692,6 +2747,132 @@
             applySettingsToUI();
             alert("Logo sistem berhasil diperbarui!");
             sendDataToSheets({ action: 'settings', type: 'save', settings: cloudData.settings }).catch(e => {});
+        }
+
+        function toggleInputPinVisibility(inputId, iconId) {
+            const inputEl = document.getElementById(inputId);
+            const iconEl = document.getElementById(iconId);
+            if (!inputEl) return;
+            if (inputEl.type === 'password') {
+                inputEl.type = 'text';
+                if (iconEl) {
+                    iconEl.classList.remove('fa-eye');
+                    iconEl.classList.add('fa-eye-slash');
+                }
+            } else {
+                inputEl.type = 'password';
+                if (iconEl) {
+                    iconEl.classList.remove('fa-eye-slash');
+                    iconEl.classList.add('fa-eye');
+                }
+            }
+        }
+
+        function bukaModalGantiPin() {
+            const loginName = (document.getElementById('username') ? document.getElementById('username').value.trim() : '');
+            const namaInput = document.getElementById('ganti-pin-nama');
+            if (namaInput) namaInput.value = loginName;
+            ['ganti-pin-lama', 'ganti-pin-baru', 'ganti-pin-konfirmasi'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.value = ''; el.type = 'password'; }
+            });
+            ['icon-pin-lama', 'icon-pin-baru', 'icon-pin-konf'].forEach(id => {
+                const ic = document.getElementById(id);
+                if (ic) { ic.classList.remove('fa-eye-slash'); ic.classList.add('fa-eye'); }
+            });
+            document.getElementById('modal-ganti-pin').style.display = 'flex';
+            setTimeout(() => {
+                if (loginName && document.getElementById('ganti-pin-lama')) {
+                    document.getElementById('ganti-pin-lama').focus();
+                } else if (namaInput) {
+                    namaInput.focus();
+                }
+            }, 100);
+        }
+
+        function tutupModalGantiPin() {
+            document.getElementById('modal-ganti-pin').style.display = 'none';
+        }
+
+        async function submitGantiPin(event) {
+            event.preventDefault();
+            const rawName = document.getElementById('ganti-pin-nama').value.trim();
+            const oldPin = document.getElementById('ganti-pin-lama').value.trim();
+            const newPin = document.getElementById('ganti-pin-baru').value.trim();
+            const confPin = document.getElementById('ganti-pin-konfirmasi').value.trim();
+            const normInputName = normalizeString(rawName);
+
+            if (!rawName || !oldPin || !newPin || !confPin) {
+                alert("Semua kolom wajib diisi!");
+                return;
+            }
+            if (newPin !== confPin) {
+                alert("Konfirmasi PIN baru tidak cocok!");
+                return;
+            }
+            if (newPin === oldPin) {
+                alert("PIN baru tidak boleh sama dengan PIN sebelumnya!");
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-ganti-pin');
+            const origText = btn ? btn.innerText : "Simpan PIN Baru";
+            if (btn) {
+                btn.innerText = "MENYIMPAN...";
+                btn.disabled = true;
+            }
+
+            try {
+                await fetchDataFromSheets(true);
+                let karyawanList = (cloudData.karyawan && cloudData.karyawan.length > 0) ? cloudData.karyawan : [];
+
+                if (karyawanList.length === 0) {
+                    alert("Data karyawan belum tersedia di sistem. Silakan hubungi Master Admin.");
+                    return;
+                }
+
+                const matchedIndex = karyawanList.findIndex(k => {
+                    let rawDbName = String(k.nama || "").trim();
+                    let dbNamaFull = normalizeString(rawDbName);
+                    let firstWordRaw = rawDbName.split(/\s+/)[0] || "";
+                    let dbNamaDepan = normalizeString(firstWordRaw);
+
+                    let nameMatches = (normInputName.length > 0) && (
+                        (dbNamaFull.length > 0 && normInputName === dbNamaFull) ||
+                        (dbNamaDepan.length > 0 && normInputName === dbNamaDepan)
+                    );
+                    let pinMatches = (k.pin !== undefined && k.pin !== null && String(k.pin).trim() === oldPin);
+                    return nameMatches && pinMatches;
+                });
+
+                if (matchedIndex === -1) {
+                    alert("Nama pengguna atau PIN sebelumnya tidak cocok!");
+                    return;
+                }
+
+                const targetUser = karyawanList[matchedIndex];
+                cloudData.karyawan[matchedIndex].pin = newPin;
+                saveLocalAppData();
+                if (typeof renderKaryawanTable === 'function') renderKaryawanTable();
+                if (typeof recordAuditLog === 'function') {
+                    recordAuditLog('KARYAWAN & SETTING', 'EDIT', `Pengguna "${targetUser.nama}" mengganti PIN Keamanan secara mandiri`);
+                }
+
+                await sendDataToSheets({ action: 'karyawan', type: 'save_all', data: cloudData.karyawan });
+
+                if (document.getElementById('username')) document.getElementById('username').value = targetUser.nama;
+                if (document.getElementById('password')) document.getElementById('password').value = '';
+
+                tutupModalGantiPin();
+                alert(`✅ PIN Keamanan untuk "${targetUser.nama}" berhasil diubah dan disinkronkan ke Data Karyawan! Silakan masuk menggunakan PIN baru.`);
+            } catch (err) {
+                alert("Gagal menyinkronkan PIN baru ke server: " + err);
+            } finally {
+                if (btn) {
+                    btn.innerText = origText;
+                    btn.disabled = false;
+                }
+            }
         }
 
         function toggleLoginPinVisibility() {
