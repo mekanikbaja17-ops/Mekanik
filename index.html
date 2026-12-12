@@ -798,6 +798,9 @@
                 <button class="tab-btn" id="btn-tab-datapp" onclick="switchTab(event, 'tab-datapp')">
                     <span class="tab-btn-left"><i class="fa-solid fa-file-invoice"></i> <span id="nav-lbl-datapp">DATA PP (PR)</span></span>
                 </button>
+                <button class="tab-btn" id="btn-tab-dataroll" onclick="switchTab(event, 'tab-dataroll')">
+                    <span class="tab-btn-left"><i class="fa-solid fa-compact-disc"></i> <span id="nav-lbl-dataroll">DATA ROLL</span></span>
+                </button>
                 <button class="tab-btn" id="btn-tab-grafik" onclick="switchTab(event, 'tab-grafik')">
                     <span class="tab-btn-left"><i class="fa-solid fa-chart-line"></i> <span id="nav-lbl-grafik">GRAFIK DOWNTIME</span></span>
                 </button>
@@ -1691,6 +1694,100 @@
                     </div>
                 </div>
 
+                <!-- TAB BARU: DATA ROLL -->
+                <div id="tab-dataroll" class="card tab-pane">
+                    <h3>
+                        <span id="card-dataroll-title">⚙️ Data Roll, Spare & Histori Ganti / Relining</span>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="btn-action" style="background:#003399; color:white; padding:7px 12px; border-radius:6px;" onclick="bukaModalAuditLog('DATA ROLL')">
+                                <i class="fa-solid fa-clock-rotate-left"></i> Riwayat Data Roll
+                            </button>
+                            <button type="button" class="btn-export" onclick="exportDataRollExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                            <button type="button" class="btn-pdf" onclick="cetakPDFDataRoll()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                        </div>
+                    </h3>
+
+                    <!-- FORM INPUT / EDIT DATA ROLL (KHUSUS MASTER ADMIN) -->
+                    <div id="admin-roll-box" style="display:none; background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 18px; border: 1px solid #ced4da;">
+                        <h4 id="form-roll-title" style="font-size:13px; color:var(--primary-color); margin-bottom:12px;">➕ Input / Edit Data Roll (Khusus Master Admin)</h4>
+                        <input type="hidden" id="edit-roll-id" value="">
+                        <div class="grid-4">
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:11px;">Equipment <span style="color:red;">*</span></label>
+                                <input type="text" id="roll-no-equip" placeholder="Contoh: EQ-ROLL-01 / Uncoiler">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:11px;">Description <span style="color:red;">*</span></label>
+                                <input type="text" id="roll-desc" placeholder="Deskripsi / Nama Roll...">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:11px;">DWG (No. Drawing)</label>
+                                <input type="text" id="roll-dwg" placeholder="Nomor Drawing...">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:11px;">Size Awal</label>
+                                <input type="text" id="roll-size-awal" placeholder="Contoh: Dia. 420 x 1200 mm">
+                            </div>
+                        </div>
+                        <div class="grid-4">
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:11px;">Jenis Roll Existing</label>
+                                <input type="text" id="roll-jenis-existing" placeholder="Contoh: Work Roll / Rubber / Steel...">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:11px;">Existing / Use (Terpasang)</label>
+                                <input type="text" id="roll-existing-use" placeholder="Jumlah / Kode Roll Terpasang...">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:11px;">Spare</label>
+                                <input type="text" id="roll-spare" placeholder="Jumlah / Status / Kode Spare Roll...">
+                            </div>
+                            <div class="form-group" style="margin-bottom:8px;">
+                                <label style="font-size:11px;">Unit Mesin</label>
+                                <select id="roll-mesin" style="font-weight:bold;"></select>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+                            <button type="button" class="btn-primary" id="btn-save-roll" onclick="simpanDataRoll()" style="width:auto; padding:10px 20px;">💾 SIMPAN DATA ROLL</button>
+                            <button type="button" class="btn-action" id="btn-cancel-roll" onclick="cancelEditDataRoll()" style="display:none; background:#6c757d; color:white; padding:10px 16px;">Batal Edit</button>
+                        </div>
+                    </div>
+
+                    <div id="roll-readonly-notice" style="display:none; background:#e2e8f0; color:#475569; padding:10px 12px; border-radius:6px; margin-bottom:14px; font-size:12px; font-weight:bold;">
+                        ℹ️ Anda masuk sebagai Operator/Personel. Menambah, mengedit, atau menghapus Data Roll hanya dapat dilakukan oleh Master Admin.
+                    </div>
+
+                    <div class="filter-section">
+                        <label>⚙️ Unit Mesin:</label>
+                        <select id="roll-filter-mesin" onchange="renderDataRollTable()">
+                            <option value="ALL">Semua Mesin</option>
+                        </select>
+                        <input type="text" id="search-dataroll" placeholder="🔍 Cari Equipment, Description, DWG, Size Awal, Jenis Roll, Existing / Use, Spare, histori..." onkeyup="renderDataRollTable()" style="flex:1; min-width:220px;">
+                    </div>
+
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:45px;">No</th>
+                                    <th>Equipment</th>
+                                    <th>Description</th>
+                                    <th>DWG</th>
+                                    <th>Size Awal</th>
+                                    <th>Jenis Roll Existing</th>
+                                    <th>Existing / Use</th>
+                                    <th>Spare</th>
+                                    <th>Histori Ganti & Relining</th>
+                                    <th id="th-roll-aksi">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataroll-table-body">
+                                <tr><td colspan="10" style="text-align:center;">Memuat data roll...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <!-- TAB 4: GRAFIK DOWNTIME -->
                 <div id="tab-grafik" class="card tab-pane">
                     <h3>
@@ -1807,6 +1904,7 @@
                                 <div class="form-group"><label>Menu 5: Laporan Downtime</label><input type="text" id="setting-menu-lap-downtime"></div>
                                 <div class="form-group"><label>Menu 6: Inventory Spare Part</label><input type="text" id="setting-menu-sparepart"></div>
                                 <div class="form-group"><label>Menu 7: Data PP (PR)</label><input type="text" id="setting-menu-datapp"></div>
+                                <div class="form-group"><label>Menu Data Roll</label><input type="text" id="setting-menu-dataroll"></div>
                                 <div class="form-group"><label>Menu 8: Grafik Downtime</label><input type="text" id="setting-menu-grafik"></div>
                                 <div class="form-group"><label>Menu 9: Data Karyawan</label><input type="text" id="setting-menu-karyawan"></div>
                                 <div class="form-group"><label>Menu 10: Pengaturan Master Admin</label><input type="text" id="setting-menu-pengaturan"></div>
@@ -1857,6 +1955,7 @@
                                         <option value="SPARE PART">📦 Spare Part (Tambah/Edit/Hapus/Masuk/Kurangi)</option>
                                         <option value="LAPORAN">📝 Laporan Harian (Edit/Hapus/Tambah)</option>
                                         <option value="DATA PP">📋 Data PP (Tambah/Edit/Hapus)</option>
+                                        <option value="DATA ROLL">⚙️ Data Roll (Tambah/Edit/Hapus/Ganti/Relining)</option>
                                         <option value="PERINTAH">📢 Perintah Pekerjaan</option>
                                         <option value="PREVENTIVE">🛠️ Preventive Maintenance</option>
                     <option value="MONITORING">📋 Ceklis & Monitoring</option>
@@ -2037,6 +2136,7 @@
                     <option value="SPARE PART">📦 Spare Part</option>
                     <option value="LAPORAN">📝 Laporan Harian</option>
                     <option value="DATA PP">📋 Data PP</option>
+                    <option value="DATA ROLL">⚙️ Data Roll</option>
                     <option value="PERINTAH">📢 Perintah Pekerjaan</option>
                     <option value="PREVENTIVE">🛠️ Preventive Maintenance</option>
                     <option value="KARYAWAN & SETTING">⚙️ Karyawan & Pengaturan</option>
@@ -2089,6 +2189,39 @@
             <div class="modal-footer-btns">
                 <button type="button" class="btn-action" style="background:#6c757d; color:white; padding:10px 16px;" onclick="tutupModalPerintah()">Batal</button>
                 <button type="button" class="btn-action btn-done" id="btn-submit-modal-cmd" style="padding:10px 16px;" onclick="submitKonfirmasiPerintah()">✔️ Simpan & Selesaikan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CATAT HISTORI GANTI & RELINING ROLL -->
+    <div id="modal-histori-roll" class="modal-overlay" style="display:none;">
+        <div class="modal-box" style="max-width: 460px;">
+            <div class="modal-header">
+                <h3 id="modal-roll-title">🔄 Catat Histori Roll</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupModalHistoriRoll()">&times;</button>
+            </div>
+            <input type="hidden" id="modal-roll-id" value="">
+            <input type="hidden" id="modal-roll-tipe" value="">
+            <div id="modal-roll-detail" class="modal-detail-info"></div>
+            <div class="form-group">
+                <label>Tanggal Pelaksanaan <span style="color:red;">*</span></label>
+                <input type="date" id="modal-roll-tanggal" style="font-weight:bold;">
+            </div>
+            <div class="form-group">
+                <label>Size / Ukuran Roll Saat Ini (Opsional)</label>
+                <input type="text" id="modal-roll-size" placeholder="Kosongkan jika sama dengan size sebelumnya...">
+            </div>
+            <div class="form-group">
+                <label>Pelaksana / Teknisi</label>
+                <input type="text" id="modal-roll-pelaksana" placeholder="Nama pelaksana...">
+            </div>
+            <div class="form-group">
+                <label>Keterangan / Catatan Ganti atau Relining <span style="color:red;">*</span></label>
+                <textarea id="modal-roll-catatan" rows="3" placeholder="Tuliskan detail penggantian roll atau hasil relining..."></textarea>
+            </div>
+            <div class="modal-footer-btns">
+                <button type="button" class="btn-action" style="background:#6c757d; color:white; padding:10px 16px;" onclick="tutupModalHistoriRoll()">Batal</button>
+                <button type="button" class="btn-action btn-done" style="padding:10px 16px;" onclick="submitHistoriRoll()">✔️ Simpan Histori Roll</button>
             </div>
         </div>
     </div>
@@ -9633,6 +9766,412 @@
                 filename: `Monitoring_Pengecekan_${getWIBDateString()}.pdf`
             });
         }
+
+
+        /* ========================================================
+           FITUR DATA ROLL (EQUIPMENT, DESCRIPTION, DWG, SIZE AWAL,
+           JENIS ROLL EXISTING, EXISTING / USE, SPARE + HISTORI)
+           ======================================================== */
+        if (!cloudData.dataRoll) cloudData.dataRoll = [];
+        if (cloudData.settings && !cloudData.settings.menuDataRoll) {
+            cloudData.settings.menuDataRoll = "DATA ROLL";
+        }
+
+        function checkDataRollPermissions() {
+            const isMaster = isUserMasterAdmin();
+            const box = document.getElementById('admin-roll-box');
+            const notice = document.getElementById('roll-readonly-notice');
+            const thAksi = document.getElementById('th-roll-aksi');
+            if (box) box.style.display = isMaster ? 'block' : 'none';
+            if (notice) notice.style.display = isMaster ? 'none' : 'block';
+            if (thAksi) thAksi.style.display = isMaster ? '' : 'none';
+        }
+
+        function getCombinedDataRollList() {
+            const map = new Map();
+            (cloudData.dataRoll || []).forEach(r => {
+                if (r && r.id !== undefined) map.set(String(r.id), r);
+            });
+            (cloudData.laporan || []).forEach(lap => {
+                const ket = String(lap.ket || "");
+                if (ket.startsWith("[DATA_ROLL_SYNC]")) {
+                    try {
+                        const parsed = JSON.parse(ket.replace("[DATA_ROLL_SYNC]", "").trim());
+                        if (parsed && parsed.id !== undefined) {
+                            if (parsed._deleted) map.delete(String(parsed.id));
+                            else map.set(String(parsed.id), parsed);
+                        }
+                    } catch (e) {}
+                }
+            });
+            return Array.from(map.values());
+        }
+
+        async function syncDataRollItem(rollObj, isDelete = false) {
+            try {
+                localStorage.setItem('app_data_roll', JSON.stringify(cloudData.dataRoll || []));
+            } catch (e) {}
+
+            const syncRecord = {
+                id: (Number(rollObj.id) || Date.now()) + 700000000000,
+                mesin: rollObj.mesin || "SYSTEM",
+                tanggal: "2000-01-01",
+                shift: "SYSTEM",
+                personel: currentUser || "System",
+                partText: "-",
+                jamMulai: "-",
+                jamSelesai: 0,
+                ket: `[DATA_ROLL_SYNC] ${JSON.stringify(isDelete ? { id: rollObj.id, _deleted: true } : rollObj)}`
+            };
+            cloudData.laporan = (cloudData.laporan || []).filter(l => String(l.id) !== String(syncRecord.id));
+            cloudData.laporan.push(syncRecord);
+            saveLocalAppData();
+
+            await sendDataToSheets({
+                action: 'dataRoll',
+                type: isDelete ? 'delete' : 'update',
+                row: isDelete ? undefined : rollObj,
+                id: isDelete ? rollObj.id : undefined
+            }).catch(() => {});
+            await sendDataToSheets({ action: 'laporan', type: 'add', row: syncRecord }).catch(() => {});
+        }
+
+        async function simpanDataRoll() {
+            if (!isUserMasterAdmin()) {
+                alert("Akses Ditolak! Hanya Master Admin yang berhak mengelola Data Roll.");
+                return;
+            }
+            const editId = document.getElementById('edit-roll-id').value;
+            const noEquipment = document.getElementById('roll-no-equip').value.trim();
+            const description = document.getElementById('roll-desc').value.trim();
+            const dwg = document.getElementById('roll-dwg').value.trim() || "-";
+            const sizeAwal = document.getElementById('roll-size-awal').value.trim() || "-";
+            const jenisExisting = document.getElementById('roll-jenis-existing').value.trim() || "-";
+            const existingUse = document.getElementById('roll-existing-use').value.trim() || "-";
+            const spare = document.getElementById('roll-spare').value.trim() || "-";
+            const mesin = document.getElementById('roll-mesin') ? document.getElementById('roll-mesin').value : "-";
+
+            if (!noEquipment || !description) {
+                alert("Kolom Equipment dan Description wajib diisi!");
+                return;
+            }
+
+            const existingList = getCombinedDataRollList();
+            const prevItem = editId ? existingList.find(x => String(x.id) === String(editId)) : null;
+
+            const rollObj = {
+                id: editId ? (parseInt(editId, 10) || editId) : Date.now(),
+                noEquipment,
+                description,
+                dwg,
+                sizeAwal,
+                jenisExisting,
+                existingUse,
+                spare,
+                mesin,
+                historyRoll: prevItem && Array.isArray(prevItem.historyRoll) ? prevItem.historyRoll : [],
+                updatedAt: getWIBDateTimeString()
+            };
+
+            cloudData.dataRoll = (cloudData.dataRoll || []).filter(x => String(x.id) !== String(rollObj.id));
+            cloudData.dataRoll.push(rollObj);
+
+            if (editId && prevItem) {
+                const diffText = buildDiffSummary(prevItem, rollObj, {
+                    noEquipment: "Equipment",
+                    description: "Description",
+                    dwg: "DWG",
+                    sizeAwal: "Size Awal",
+                    jenisExisting: "Jenis Roll Existing",
+                    existingUse: "Existing / Use",
+                    spare: "Spare"
+                });
+                recordAuditLog('DATA ROLL', 'EDIT', `Edit Data Roll [${noEquipment}] | ${diffText}`);
+            } else {
+                recordAuditLog('DATA ROLL', 'TAMBAH', `Tambah Data Roll [${noEquipment}] - ${description} (DWG: ${dwg}, Size Awal: ${sizeAwal}, Jenis: ${jenisExisting}, Existing/Use: ${existingUse}, Spare: ${spare})`);
+            }
+
+            await syncDataRollItem(rollObj, false);
+            renderDataRollTable();
+            cancelEditDataRoll();
+            alert("✅ Data Roll berhasil disimpan!");
+        }
+
+        function editDataRoll(id) {
+            if (!isUserMasterAdmin()) {
+                alert("Akses Ditolak! Hanya Master Admin yang berhak mengedit Data Roll.");
+                return;
+            }
+            const target = getCombinedDataRollList().find(x => String(x.id) === String(id));
+            if (!target) return;
+
+            document.getElementById('edit-roll-id').value = target.id;
+            document.getElementById('roll-no-equip').value = target.noEquipment || "";
+            document.getElementById('roll-desc').value = target.description || "";
+            document.getElementById('roll-dwg').value = target.dwg === "-" ? "" : (target.dwg || "");
+            document.getElementById('roll-size-awal').value = target.sizeAwal === "-" ? "" : (target.sizeAwal || "");
+            document.getElementById('roll-jenis-existing').value = target.jenisExisting === "-" ? "" : (target.jenisExisting || "");
+            document.getElementById('roll-existing-use').value = target.existingUse === "-" ? "" : (target.existingUse || "");
+            document.getElementById('roll-spare').value = target.spare === "-" ? "" : (target.spare || "");
+            if (target.mesin && document.getElementById('roll-mesin')) document.getElementById('roll-mesin').value = target.mesin;
+
+            document.getElementById('form-roll-title').innerText = `✏️ Edit Data Roll (${target.noEquipment})`;
+            document.getElementById('btn-save-roll').innerText = "💾 PERBARUI DATA ROLL";
+            document.getElementById('btn-cancel-roll').style.display = "inline-block";
+            scrollToTop();
+        }
+
+        function cancelEditDataRoll() {
+            document.getElementById('edit-roll-id').value = "";
+            ['roll-no-equip', 'roll-desc', 'roll-dwg', 'roll-size-awal', 'roll-jenis-existing', 'roll-existing-use', 'roll-spare'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = "";
+            });
+            document.getElementById('form-roll-title').innerText = "➕ Input / Edit Data Roll (Khusus Master Admin)";
+            document.getElementById('btn-save-roll').innerText = "💾 SIMPAN DATA ROLL";
+            document.getElementById('btn-cancel-roll').style.display = "none";
+        }
+
+        async function hapusDataRoll(id) {
+            if (!isUserMasterAdmin()) {
+                alert("Akses Ditolak! Hanya Master Admin yang berhak menghapus Data Roll.");
+                return;
+            }
+            const target = getCombinedDataRollList().find(x => String(x.id) === String(id));
+            if (!confirm(`Hapus Data Roll "${target ? target.noEquipment : id}"?`)) return;
+
+            cloudData.dataRoll = (cloudData.dataRoll || []).filter(x => String(x.id) !== String(id));
+            recordAuditLog('DATA ROLL', 'HAPUS', `Hapus Data Roll [${target ? target.noEquipment : id}] - ${target ? target.description : ''}`);
+            await syncDataRollItem({ id: parseInt(id, 10) || id, mesin: target?.mesin || "SYSTEM" }, true);
+            renderDataRollTable();
+            alert("🗑️ Data Roll berhasil dihapus.");
+        }
+
+        function bukaModalHistoriRoll(id, tipeKejadian) {
+            if (!isUserMasterAdmin()) {
+                alert("Akses Ditolak! Hanya Master Admin.");
+                return;
+            }
+            const target = getCombinedDataRollList().find(x => String(x.id) === String(id));
+            if (!target) return;
+
+            const label = tipeKejadian === 'RELINING' ? '🛠️ Catat Histori Relining Roll' : '🔄 Catat Histori Ganti Roll';
+            document.getElementById('modal-roll-title').innerText = label;
+            document.getElementById('modal-roll-id').value = target.id;
+            document.getElementById('modal-roll-tipe').value = tipeKejadian;
+            document.getElementById('modal-roll-detail').innerHTML = `
+                <div><strong>Equipment:</strong> ${escapeHtml(target.noEquipment)} | <strong>Mesin:</strong> ${escapeHtml(target.mesin || '-')}</div>
+                <div><strong>Description:</strong> ${escapeHtml(target.description)} (DWG: ${escapeHtml(target.dwg || '-')})</div>
+                <div><strong>Size Awal:</strong> ${escapeHtml(target.sizeAwal || '-')} | <strong>Jenis:</strong> ${escapeHtml(target.jenisExisting || '-')} | <strong>Existing / Use:</strong> ${escapeHtml(target.existingUse || '-')}</div>
+            `;
+            document.getElementById('modal-roll-tanggal').value = getWIBDateString();
+            document.getElementById('modal-roll-size').value = target.sizeAwal === "-" ? "" : (target.sizeAwal || "");
+            document.getElementById('modal-roll-pelaksana').value = currentUser || "";
+            document.getElementById('modal-roll-catatan').value = "";
+            document.getElementById('modal-histori-roll').style.display = 'flex';
+        }
+
+        function tutupModalHistoriRoll() {
+            document.getElementById('modal-histori-roll').style.display = 'none';
+        }
+
+        async function submitHistoriRoll() {
+            if (!isUserMasterAdmin()) return;
+            const id = document.getElementById('modal-roll-id').value;
+            const tipe = document.getElementById('modal-roll-tipe').value || 'GANTI';
+            const tanggal = document.getElementById('modal-roll-tanggal').value || getWIBDateString();
+            const size = document.getElementById('modal-roll-size').value.trim();
+            const pelaksana = document.getElementById('modal-roll-pelaksana').value.trim() || currentUser || "-";
+            const catatan = document.getElementById('modal-roll-catatan').value.trim();
+
+            if (!catatan) {
+                alert("Keterangan / catatan ganti atau relining wajib diisi!");
+                return;
+            }
+
+            const target = getCombinedDataRollList().find(x => String(x.id) === String(id));
+            if (!target) return;
+
+            const updated = Object.assign({}, target);
+            updated.historyRoll = Array.isArray(target.historyRoll) ? [...target.historyRoll] : [];
+            updated.historyRoll.unshift({
+                tipe,
+                tanggal,
+                size: size || target.sizeAwal || "-",
+                pelaksana,
+                catatan
+            });
+            updated.updatedAt = getWIBDateTimeString();
+
+            cloudData.dataRoll = (cloudData.dataRoll || []).filter(x => String(x.id) !== String(updated.id));
+            cloudData.dataRoll.push(updated);
+
+            const labelKejadian = tipe === 'RELINING' ? 'Relining' : 'Ganti Roll';
+            recordAuditLog('DATA ROLL', 'EDIT', `Catat ${labelKejadian} [${updated.noEquipment}] Tgl ${formatTanggalIndo(tanggal)} | Size: ${size || target.sizeAwal || '-'} | Oleh: ${pelaksana} | Ket: ${catatan}`);
+            await syncDataRollItem(updated, false);
+            tutupModalHistoriRoll();
+            renderDataRollTable();
+            alert(`✅ Histori ${labelKejadian} berhasil disimpan!`);
+        }
+
+        function renderDataRollTable() {
+            const tbody = document.getElementById('dataroll-table-body');
+            if (!tbody) return;
+            checkDataRollPermissions();
+            const isMaster = isUserMasterAdmin();
+            const mesinFilter = document.getElementById('roll-filter-mesin') ? document.getElementById('roll-filter-mesin').value : 'ALL';
+            const keyword = (document.getElementById('search-dataroll')?.value || "").toLowerCase();
+
+            const list = getCombinedDataRollList().filter(r => {
+                if (mesinFilter !== 'ALL' && String(r.mesin || '').toUpperCase() !== mesinFilter.toUpperCase()) return false;
+                const histText = Array.isArray(r.historyRoll)
+                    ? r.historyRoll.map(h => `${h.tipe} ${formatTanggalIndo(h.tanggal)} ${h.size} ${h.pelaksana} ${h.catatan}`).join(' ')
+                    : '';
+                const combined = `${r.noEquipment || ''} ${r.description || ''} ${r.dwg || ''} ${r.sizeAwal || ''} ${r.jenisExisting || ''} ${r.existingUse || ''} ${r.spare || ''} ${r.mesin || ''} ${histText}`.toLowerCase();
+                return combined.includes(keyword);
+            });
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="${isMaster ? 10 : 9}" style="text-align:center; color:#777;">Belum ada Data Roll.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map((r, idx) => {
+                const histArr = Array.isArray(r.historyRoll) ? r.historyRoll : [];
+                const histHtml = histArr.length > 0
+                    ? `<div class="history-scroll-box">${histArr.map(h => {
+                        const badge = h.tipe === 'RELINING' ? '🛠️ Relining' : '🔄 Ganti';
+                        return `<div><b>${badge}</b> (${escapeHtml(formatTanggalIndo(h.tanggal))}) - Size: <b>${escapeHtml(h.size || '-')}</b> | ${escapeHtml(h.catatan)} <small style="color:#475569;">(${escapeHtml(h.pelaksana || '-')})</small></div>`;
+                    }).join('')}</div>`
+                    : `<small style="color:#64748b;">Belum ada histori ganti / relining</small>`;
+
+                const aksiCell = isMaster
+                    ? `<td>
+                        <button class="btn-action btn-restock" onclick="bukaModalHistoriRoll('${r.id}', 'GANTI')">🔄 Ganti</button>
+                        <button class="btn-action btn-reduce" onclick="bukaModalHistoriRoll('${r.id}', 'RELINING')">🛠️ Relining</button>
+                        <button class="btn-action btn-edit" onclick="editDataRoll('${r.id}')">Edit</button>
+                        <button class="btn-action btn-delete" onclick="hapusDataRoll('${r.id}')">Hapus</button>
+                    </td>`
+                    : '';
+
+                return `<tr>
+                    <td style="text-align:center;">${idx + 1}</td>
+                    <td><strong>${escapeHtml(r.noEquipment || '-')}</strong><br><small style="color:#003399;">⚙️ ${escapeHtml(r.mesin || '-')}</small></td>
+                    <td>${escapeHtml(r.description || '-')}</td>
+                    <td>${escapeHtml(r.dwg || '-')}</td>
+                    <td><strong>${escapeHtml(r.sizeAwal || '-')}</strong></td>
+                    <td>${escapeHtml(r.jenisExisting || '-')}</td>
+                    <td><strong>${escapeHtml(r.existingUse || '-')}</strong></td>
+                    <td><strong>${escapeHtml(r.spare || '-')}</strong></td>
+                    <td>${histHtml}</td>
+                    ${aksiCell}
+                </tr>`;
+            }).join('');
+        }
+
+        function exportDataRollExcel() {
+            const isMaster = isUserMasterAdmin();
+            const rows = extractTableDataForPdf('dataroll-table-body', isMaster);
+            if (!rows.length) { alert("Tidak ada Data Roll untuk diekspor."); return; }
+            generateStyledExcel({
+                title: 'DATA ROLL, SPARE & HISTORI GANTI / RELINING',
+                subtitle: `Dicetak Per Tanggal: ${formatTanggalIndo(getWIBDateString())}`,
+                sheetName: 'Data Roll',
+                headers: ['No', 'Equipment', 'Description', 'DWG', 'Size Awal', 'Jenis Roll Existing', 'Existing / Use', 'Spare', 'Histori Ganti & Relining'],
+                rows,
+                colWidths: [6, 18, 26, 16, 18, 22, 18, 16, 40],
+                filename: `Data_Roll_${getWIBDateString()}.xlsx`
+            });
+        }
+
+        function cetakPDFDataRoll() {
+            const isMaster = isUserMasterAdmin();
+            const rows = extractTableDataForPdf('dataroll-table-body', isMaster);
+            generateTablePdf({
+                title: 'DATA ROLL, SPARE & HISTORI GANTI / RELINING',
+                periodeText: `Dicetak Per Tanggal: ${formatTanggalIndo(getWIBDateString())}`,
+                headers: ['No', 'Equipment', 'Description', 'DWG', 'Size Awal', 'Jenis Roll Existing', 'Existing / Use', 'Spare', 'Histori Ganti & Relining'],
+                rows,
+                filename: `Data_Roll_${getWIBDateString()}.pdf`
+            });
+        }
+
+        (function initDataRollHooks() {
+            try {
+                const savedRoll = localStorage.getItem('app_data_roll');
+                if (savedRoll) cloudData.dataRoll = JSON.parse(savedRoll);
+            } catch (e) {}
+
+            const origPopulateMesin = window.populateMesinDropdowns;
+            window.populateMesinDropdowns = function() {
+                if (typeof origPopulateMesin === 'function') origPopulateMesin();
+                const listMesin = cloudData.settings?.masterMesin || ["MESIN-A", "MESIN-B", "MESIN-C", "UTILITY"];
+                const optionsHtml = listMesin.map(m => `<option value="${m}">${m}</option>`).join('');
+                const elRollMesin = document.getElementById('roll-mesin');
+                if (elRollMesin) {
+                    const cur = elRollMesin.value;
+                    elRollMesin.innerHTML = optionsHtml;
+                    if (listMesin.includes(cur)) elRollMesin.value = cur;
+                }
+                const elFilterRoll = document.getElementById('roll-filter-mesin');
+                if (elFilterRoll) {
+                    const curF = elFilterRoll.value || 'ALL';
+                    elFilterRoll.innerHTML = `<option value="ALL">Semua Mesin</option>` + optionsHtml;
+                    if (curF === 'ALL' || listMesin.includes(curF)) elFilterRoll.value = curF;
+                }
+            };
+
+            const origApplySettings = window.applySettingsToUI;
+            window.applySettingsToUI = function() {
+                if (typeof origApplySettings === 'function') origApplySettings();
+                const s = cloudData.settings || {};
+                if (document.getElementById('nav-lbl-dataroll')) {
+                    document.getElementById('nav-lbl-dataroll').innerText = s.menuDataRoll || "DATA ROLL";
+                }
+                if (document.getElementById('setting-menu-dataroll')) {
+                    document.getElementById('setting-menu-dataroll').value = s.menuDataRoll || "DATA ROLL";
+                }
+                checkDataRollPermissions();
+            };
+
+            const origCheckPerms = window.checkMasterAdminPermissions;
+            window.checkMasterAdminPermissions = function() {
+                if (typeof origCheckPerms === 'function') origCheckPerms();
+                const elMenuRoll = document.getElementById('setting-menu-dataroll');
+                if (elMenuRoll) {
+                    isUserMasterAdmin() ? elMenuRoll.removeAttribute('disabled') : elMenuRoll.setAttribute('disabled', 'true');
+                }
+                checkDataRollPermissions();
+            };
+
+            const origSaveTitle = window.saveTitleSettings;
+            window.saveTitleSettings = function() {
+                if (document.getElementById('setting-menu-dataroll') && cloudData.settings) {
+                    cloudData.settings.menuDataRoll = document.getElementById('setting-menu-dataroll').value.trim() || "DATA ROLL";
+                }
+                if (typeof origSaveTitle === 'function') origSaveTitle();
+            };
+
+            const origSwitchTab = window.switchTab;
+            window.switchTab = function(e, id) {
+                if (typeof origSwitchTab === 'function') origSwitchTab(e, id);
+                if (id === 'tab-dataroll') {
+                    const sc = document.getElementById('scroll-controls');
+                    if (sc) sc.style.display = 'flex';
+                    checkDataRollPermissions();
+                    renderDataRollTable();
+                }
+            };
+
+            const origRenderAll = window.renderAllViews;
+            window.renderAllViews = function() {
+                if (typeof origRenderAll === 'function') origRenderAll();
+                renderDataRollTable();
+            };
+
+            if (typeof populateMesinDropdowns === 'function') populateMesinDropdowns();
+            renderDataRollTable();
+        })();
 
 </script>
 
